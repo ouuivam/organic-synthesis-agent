@@ -1,0 +1,31 @@
+@'
+# Environnements Python
+venv/
+.venv/
+env/
+
+# Cache Python et tests
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+
+# Résultats et fichiers temporaires
+results/*
+!results/.gitkeep
+
+# Fichiers Windows
+desktop.ini
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+'@ | Set-Content .gitignore -Encoding UTF8

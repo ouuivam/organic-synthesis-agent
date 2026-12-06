@@ -1,0 +1,127 @@
+{% extends "web/base.html" %}
+{% load static %}
+{% block crumbs %}Accueil › <a href="{% url 'history' %}">Historique</a> › Résultats{% endblock %}
+{% block heading %}{{ name|default:state.smiles }}{% endblock %}
+{% block content %}
+
+{% if state.error %}
+  <div class="alert" role="alert"><strong>Analyse impossible :</strong> {{ state.error }}</div>
+  <div class="card report">{{ report_html|safe }}</div>
+  <a class="btn" href="{% url 'analyze' %}?smiles={{ state.smiles|urlencode }}">Réessayer</a>
+{% else %}
+
+<div class="card">
+  <strong>{{ name|default:"Molécule cible" }}</strong> · <code>{{ mol.canonical_smiles }}</code>
+  &nbsp;<span class="badge b-green">Analyse réussie</span>
+  <span class="badge b-gray">{{ state.duration_s }} s</span>
+</div>
+
+<div class="tabs" role="tablist">
+  <button class="tab on" role="tab" data-tab="mol">Vue moléculaire</button>
+  <button class="tab" role="tab" data-tab="agents">Agents IA</button>
+  <button class="tab" role="tab" data-tab="paths">Voies rétrosynthétiques</button>
+  <button class="tab" role="tab" data-tab="eval">Évaluation</button>
+  <button class="tab" role="tab" data-tab="report">Rapport</button>
+</div>
+
+<section class="panel on" id="tab-mol">
+  <div class="grid g3">
+    {% for m in metrics %}
+    <div class="card metric"><div class="m-label" title="{{ m.tip }}">{{ m.label }}</div>
+      <div class="m-value">{{ m.value }}</div><div class="m-hint">{{ m.hint }}</div></div>
+    {% endfor %}
+  </div>
+  <div class="grid g2">
+    <div class="card mol-box"><strong>Structure 2D (RDKit)</strong><br>{{ mol_svg|safe }}</div>
+    <div class="card"><strong>SMILES</strong>
+      <table class="kv"><tr><th>Saisi</th><td>{{ mol.input_smiles }}</td></tr>
+      <tr><th>Canonique</th><td>{{ mol.canonical_smiles }}</td></tr></table></div>
+  </div>
+</section>
+
+<section class="panel" id="tab-agents">
+  <p class="note">Chaque carte sépare les résultats bruts (calculés) du texte d'explication.</p>
+  {% for a in agents %}
+  <details class="card agent" {% if forloop.first %}open{% endif %}>
+    <summary><span>{{ a.icon }}</span><strong>{{ a.title }}</strong><span class="badge b-green">Terminé</span></summary>
+    <h4>Résultats bruts</h4>
+    <table class="kv">{% for k, v in a.raw %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
+    {% if a.text %}
+      <h4>Explication
+        {% if a.source == "gemini" %}<span class="badge b-teal">Texte généré par Gemini</span>
+        {% else %}<span class="badge b-gray">Texte factuel (sans LLM)</span>{% endif %}</h4>
+      <p>{{ a.text }}</p>
+    {% endif %}
+    {% if a.note %}<p class="note">{{ a.note }}</p>{% endif %}
+  </details>
+  {% endfor %}
+</section>
+
+<section class="panel" id="tab-paths">
+  <p class="note">AiZynthFinder annonce {{ n_routes_stats }} routes ; {{ routes|length }} sont représentées dans l'arbre exploité.</p>
+  <div style="max-width:260px;margin-bottom:.8rem">
+    <label for="route-select">Route à afficher</label>
+    <select id="route-select">
+      <option value="all">Toutes</option>
+      {% for r in routes %}<option value="{{ r }}">Route {{ r }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="card"><div id="tree" style="width:100%;height:520px"></div></div>
+  <p class="note">Glisser pour déplacer, molette pour zoomer, survol pour voir le SMILES.</p>
+</section>
+
+<section class="panel" id="tab-eval">
+  <div class="grid g4">
+    {% for m in eval_metrics %}
+    <div class="card metric"><div class="m-label">{{ m.label }}</div><div class="m-value">{{ m.value }}</div><div class="m-hint">{{ m.hint }}</div></div>
+    {% endfor %}
+  </div>
+  <div class="card"><strong>Disponibilité des précurseurs terminaux</strong>
+    {% for lbl, val, pct, col in avail_bars %}
+    <div class="bar-row"><span class="lbl">{{ lbl }}</span>
+      <div class="bar"><i style="width:{{ pct }}%;background:{{ col }}"></i></div><span>{{ val }}</span></div>
+    {% endfor %}
+    <p>{{ avail_text }}</p>
+  </div>
+  {% for w in warnings %}<div class="alert">{{ w }}</div>{% endfor %}
+  <div class="disclaimer">⚠️ {{ disclaimer }}</div>
+</section>
+
+<section class="panel" id="tab-report">
+  <div class="card report">{{ report_html|safe }}</div>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+    <button class="btn ghost" id="copy-btn">Copier le rapport</button>
+    <a class="btn ghost" href="{% url 'report_md' entry.id %}">⬇️ Rapport (.md)</a>
+    {% if state.visualization_path %}<a class="btn ghost" href="{% url 'tree_png' entry.id %}">⬇️ Arbre (.png)</a>{% endif %}
+    <a class="btn" href="{% url 'analyze' %}">Nouvelle analyse</a>
+  </div>
+</section>
+
+{{ figs|json_script:"figs-data" }}
+{{ state.final_report|json_script:"report-raw" }}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not state.error %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+  const figs = JSON.parse(document.getElementById('figs-data').textContent);
+  const draw = () => {
+    const f = figs[document.getElementById('route-select').value];
+    Plotly.react('tree', f.data, f.layout, {scrollZoom: true, displaylogo: false, responsive: true});
+  };
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'tab-' + t.dataset.tab));
+    if (t.dataset.tab === 'paths') draw();     // dessiné quand l'onglet est visible (largeur correcte)
+  }));
+  document.getElementById('route-select').addEventListener('change', draw);
+  document.getElementById('copy-btn').addEventListener('click', async (e) => {
+    await navigator.clipboard.writeText(JSON.parse(document.getElementById('report-raw').textContent));
+    e.target.textContent = 'Copié ✓';
+    setTimeout(() => e.target.textContent = 'Copier le rapport', 2000);
+  });
+</script>
+{% endif %}
+{% endblock %}

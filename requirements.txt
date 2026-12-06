@@ -1,0 +1,24 @@
+# Organic Synthesis Agent - Django application
+Django==5.2.20
+
+# Multi-agent orchestration
+langgraph==1.2.25
+langchain-google-genai==4.4.3
+
+# Chemistry and molecular analysis
+rdkit==2023.9.6
+aizynthfinder==4.4.1
+
+# Data visualization
+networkx==2.8.8
+plotly==7.2.0
+matplotlib==3.10.9
+
+# Markdown rendering
+Markdown==3.10.3
+
+# Testing
+pytest==9.2.0
+
+# Configuration des variables d'environnement
+python-dotenv==1.2.4

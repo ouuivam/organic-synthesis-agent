@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Organic Synthesis AI{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'web/style.css' %}">
+</head>
+<body>
+<aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+  <div class="brand">🧪 Organic Synthesis AI</div>
+  <div class="brand-sub">Analyse rétrosynthétique multi-agents</div>
+  <nav>
+    <a href="{% url 'dashboard' %}" class="{% if active == 'dashboard' %}on{% endif %}">Tableau de bord</a>
+    <a href="{% url 'analyze' %}" class="{% if active == 'analyze' %}on{% endif %}">Nouvelle analyse</a>
+    <a href="{% url 'history' %}" class="{% if active == 'history' %}on{% endif %}">Historique</a>
+    <a href="{% url 'about' %}" class="{% if active == 'about' %}on{% endif %}">À propos</a>
+  </nav>
+  <div class="sys">
+    <div class="sys-title">État du système</div>
+    {% for label, ok in sys_status %}<div><span class="dot {% if ok %}ok{% endif %}"></span>{{ label }}</div>{% endfor %}
+  </div>
+</aside>
+<div class="main">
+  <header class="topbar">
+    <button id="menu-btn" aria-label="Afficher ou masquer le menu">☰</button>
+    <div>
+      <div class="crumbs">{% block crumbs %}{% endblock %}</div>
+      <h1 class="page-title">{% block heading %}{% endblock %}</h1>
+    </div>
+    <div class="top-right">
+      {% if engine_ready %}<span class="pill">Moteur prêt</span>{% else %}<span class="pill warn">AIZYNTH_EXE non configuré</span>{% endif %}
+      <a class="btn" href="{% url 'analyze' %}">+ Nouvelle analyse</a>
+    </div>
+  </header>
+  <main class="content">{% block content %}{% endblock %}</main>
+</div>
+<script>
+  const btn = document.getElementById('menu-btn');
+  if (window.innerWidth < 900) document.body.classList.add('nav-hidden');
+  btn.addEventListener('click', () => document.body.classList.toggle('nav-hidden'));
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

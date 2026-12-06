@@ -1,0 +1,21 @@
+{% extends "web/base.html" %}
+{% block crumbs %}Accueil › Historique{% endblock %}
+{% block heading %}Historique des analyses{% endblock %}
+{% block content %}
+{% if entries %}
+<div class="card">
+  {% for en in entries %}
+  <div class="list-row">
+    <div><strong>{{ en.name|default:en.smiles }}</strong><br><code>{{ en.smiles }}</code></div>
+    <div>{{ en.timestamp }}</div>
+    <div>{% if en.status == "success" %}<span class="badge b-green">Réussie</span>{% else %}<span class="badge b-red">Erreur</span>{% endif %}</div>
+    <div>{{ en.solved_routes|default_if_none:"–" }} / {{ en.routes|default_if_none:"–" }} routes</div>
+    <div><a class="btn ghost" href="{% url 'result' en.id %}">Rouvrir</a></div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty">Aucune analyse enregistrée pour le moment.<br><br>
+  <a class="btn" href="{% url 'analyze' %}">Lancer une analyse</a></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "web/base.html" %}
+{% block crumbs %}Accueil › Nouvelle analyse{% endblock %}
+{% block heading %}Nouvelle analyse moléculaire{% endblock %}
+{% block content %}
+<form id="analysis-form" class="card" autocomplete="off">
+  {% csrf_token %}
+  <div class="grid g2">
+    <div>
+      <label for="smiles">SMILES de la molécule cible</label>
+      <input id="smiles" name="smiles" type="text" placeholder="CCO" value="{{ prefill }}"
+             title="SMILES : notation textuelle d'une structure moléculaire. Ex. CCO = éthanol.">
+      <div class="note">SMILES : notation textuelle d'une structure moléculaire (ex. <code>CCO</code> = éthanol).</div>
+    </div>
+    <div>
+      <label for="name">Nom (optionnel)</label>
+      <input id="name" name="name" type="text" placeholder="Éthanol" maxlength="100">
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:.8rem">
+    <div>
+      <label for="example">Molécule d'exemple</label>
+      <select id="example">
+        <option value="">(saisie libre)</option>
+        {% for label, smi in examples %}<option value="{{ smi }}" data-name="{{ label }}">{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div style="display:flex;gap:.6rem;align-items:end">
+      <button class="btn" id="go" type="submit">Lancer l'analyse</button>
+      <button class="btn ghost" id="clear" type="button">Effacer</button>
+    </div>
+  </div>
+  <div id="form-error" class="alert" role="alert" style="display:none;margin:1rem 0 0"></div>
+</form>
+
+<div id="progress" class="card" style="display:none" aria-live="polite">
+  <strong id="progress-title">Workflow des agents</strong>
+  <div id="steps"></div>
+  <p class="note">L'attente se situe surtout dans le Coordinateur, qui exécute RDKit et AiZynthFinder.</p>
+</div>
+<div id="empty" class="card empty">Lancez une analyse : vous serez redirigé vers les résultats à la fin du workflow.</div>
+
+{{ steps|json_script:"steps-data" }}
+<div id="cfg" data-start="{% url 'api_start' %}" data-status="{% url 'api_status' 'JOBID' %}"
+     data-result="{% url 'result' '00000000-000000-0000' %}"></div>
+{% endblock %}
+
+{% block scripts %}
+{% load static %}
+<script src="{% static 'web/analyze.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "web/base.html" %}
+{% block crumbs %}Accueil › À propos{% endblock %}
+{% block heading %}À propos du projet{% endblock %}
+{% block content %}
+<div class="card">
+  <p>Plateforme d'analyse rétrosynthétique : <strong>RDKit</strong> (descripteurs), <strong>AiZynthFinder</strong>
+  (planification), <strong>LangGraph</strong> (orchestration), <strong>Gemini</strong> (explications, optionnel),
+  <strong>NetworkX / Plotly</strong> (arbre), <strong>Django</strong> (interface web).</p>
+  <h3>Agents</h3>
+  <ul>
+    {% for key, name, desc in steps %}<li><strong>{{ name }}</strong> : {{ desc }}</li>{% endfor %}
+    <li><strong>Agent d'erreur</strong> : rapport lisible si le SMILES est invalide ou si l'analyse échoue.</li>
+  </ul>
+  <div class="disclaimer">⚠️ {{ disclaimer }}</div>
+</div>
+{% endblock %}
