@@ -8,6 +8,11 @@ L'utilisateur fournit une molécule cible sous forme de SMILES (*Simplified Mole
 
 L'application combine un moteur chimique spécialisé et plusieurs agents intelligents utilisant Gemini pour interpréter et présenter les résultats.
 
+<img width="1895" height="906" alt="image" src="https://github.com/user-attachments/assets/233e3c34-9ca0-49c9-9500-18318dd73d9c" />
+<img width="1897" height="910" alt="image" src="https://github.com/user-attachments/assets/8f769e1b-8351-48d4-8969-0d54827930ff" />
+<img width="1902" height="907" alt="image" src="https://github.com/user-attachments/assets/07c067f7-700c-4aad-8015-d1363ecdf1a1" />
+
+
 ### Objectifs principaux
 
 - Analyser et caractériser les molécules à partir de leurs SMILES.
