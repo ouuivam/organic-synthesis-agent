@@ -1,105 +1,143 @@
 {% extends "web/base.html" %}
 {% load static %}
-{% block crumbs %}Accueil › <a href="{% url 'history' %}">Historique</a> › Résultats{% endblock %}
-{% block heading %}{{ name|default:state.smiles }}{% endblock %}
+{% block title %}{{ name|default:state.smiles }} · Résultats · Retrosyn{% endblock %}
+{% block cta %}{% endblock %}
 {% block content %}
+
+<div class="page-head">
+  <div class="wrap">
+    <div class="crumbs"><a href="{% url 'history' %}">&larr; Historique</a></div>
+    {% if state.error %}
+      <h1>{{ name|default:state.smiles }}</h1>
+      <p>L'analyse de cette molécule n'a pas pu aboutir.</p>
+    {% else %}
+    <div class="target-head">
+      <div class="thumb mol-thumb" aria-hidden="true">{{ mol_svg|safe }}</div>
+      <div>
+        <span class="eyebrow">Molécule cible</span>
+        <h1>{{ name|default:"Molécule cible" }}</h1>
+        <code>{{ mol.canonical_smiles }}</code>
+        <div class="tags">
+          <span class="badge b-green"><svg class="icon"><use href="#i-check"/></svg>Analyse réussie</span>
+          <span class="badge b-teal">{{ mol.formula }}</span>
+          <span class="badge b-gray">{{ state.duration_s }} s</span>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="btn ghost" href="{% url 'analyze' %}">Nouvelle analyse</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="wrap">
 
 {% if state.error %}
   <div class="alert" role="alert"><strong>Analyse impossible :</strong> {{ state.error }}</div>
   <div class="card report">{{ report_html|safe }}</div>
-  <a class="btn" href="{% url 'analyze' %}?smiles={{ state.smiles|urlencode }}">Réessayer</a>
+  <a class="btn" href="{% url 'analyze' %}?smiles={{ state.smiles|urlencode }}"><svg class="icon"><use href="#i-play"/></svg>Réessayer</a>
 {% else %}
 
-<div class="card">
-  <strong>{{ name|default:"Molécule cible" }}</strong> · <code>{{ mol.canonical_smiles }}</code>
-  &nbsp;<span class="badge b-green">Analyse réussie</span>
-  <span class="badge b-gray">{{ state.duration_s }} s</span>
-</div>
-
 <div class="tabs" role="tablist">
-  <button class="tab on" role="tab" data-tab="mol">Vue moléculaire</button>
-  <button class="tab" role="tab" data-tab="agents">Agents IA</button>
+  <button class="tab on" role="tab" data-tab="mol">Molécule cible</button>
   <button class="tab" role="tab" data-tab="paths">Voies rétrosynthétiques</button>
-  <button class="tab" role="tab" data-tab="eval">Évaluation</button>
+  {% if agents.1.text or agents.2.text %}<button class="tab" role="tab" data-tab="agents">Analyse commentée</button>{% endif %}
   <button class="tab" role="tab" data-tab="report">Rapport</button>
 </div>
 
+<!-- ===== Molécule cible ===== -->
 <section class="panel on" id="tab-mol">
-  <div class="grid g3">
-    {% for m in metrics %}
-    <div class="card metric"><div class="m-label" title="{{ m.tip }}">{{ m.label }}</div>
-      <div class="m-value">{{ m.value }}</div><div class="m-hint">{{ m.hint }}</div></div>
-    {% endfor %}
-  </div>
-  <div class="grid g2">
-    <div class="card mol-box"><strong>Structure 2D (RDKit)</strong><br>{{ mol_svg|safe }}</div>
-    <div class="card"><strong>SMILES</strong>
-      <table class="kv"><tr><th>Saisi</th><td>{{ mol.input_smiles }}</td></tr>
-      <tr><th>Canonique</th><td>{{ mol.canonical_smiles }}</td></tr></table></div>
+  <div class="mol-layout">
+    <div class="card mol-box">
+      <div class="cap">Structure moléculaire</div>
+      {{ mol_svg|safe }}
+    </div>
+    <div>
+      <div class="props">
+        {% for m in metrics %}
+        <div class="prop"><div class="m-label" title="{{ m.tip }}">{{ m.label }}</div>
+          <div class="m-value">{{ m.value }}</div><div class="m-hint">{{ m.hint }}</div></div>
+        {% endfor %}
+      </div>
+      <div class="card" style="padding-top:1rem;padding-bottom:.4rem">
+        <div class="cap" style="margin-bottom:.2rem">Notation SMILES</div>
+        <div class="smi-row"><span class="k">Saisi</span><code>{{ mol.input_smiles }}</code></div>
+        <div class="smi-row"><span class="k">Canonique</span><code id="canon-smi">{{ mol.canonical_smiles }}</code>
+          <button class="btn ghost sm" type="button" id="copy-smi" aria-label="Copier le SMILES canonique"><svg class="icon"><use href="#i-copy"/></svg></button></div>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="panel" id="tab-agents">
-  <p class="note">Chaque carte sépare les résultats bruts (calculés) du texte d'explication.</p>
-  {% for a in agents %}
-  <details class="card agent" {% if forloop.first %}open{% endif %}>
-    <summary><span>{{ a.icon }}</span><strong>{{ a.title }}</strong><span class="badge b-green">Terminé</span></summary>
-    <h4>Résultats bruts</h4>
-    <table class="kv">{% for k, v in a.raw %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</table>
-    {% if a.text %}
-      <h4>Explication
-        {% if a.source == "gemini" %}<span class="badge b-teal">Texte généré par Gemini</span>
-        {% else %}<span class="badge b-gray">Texte factuel (sans LLM)</span>{% endif %}</h4>
-      <p>{{ a.text }}</p>
-    {% endif %}
-    {% if a.note %}<p class="note">{{ a.note }}</p>{% endif %}
-  </details>
-  {% endfor %}
-</section>
-
+<!-- ===== Voies rétrosynthétiques ===== -->
 <section class="panel" id="tab-paths">
-  <p class="note">AiZynthFinder annonce {{ n_routes_stats }} routes ; {{ routes|length }} sont représentées dans l'arbre exploité.</p>
-  <div style="max-width:260px;margin-bottom:.8rem">
-    <label for="route-select">Route à afficher</label>
-    <select id="route-select">
-      <option value="all">Toutes</option>
-      {% for r in routes %}<option value="{{ r }}">Route {{ r }}</option>{% endfor %}
-    </select>
+  {% if routes %}
+  <p class="lead" style="margin-bottom:20px">{{ routes|length }} voie{{ routes|length|pluralize }} rétrosynthétique{{ routes|length|pluralize }} {{ routes|length|pluralize:"proposée,proposées" }} pour <strong>{{ name|default:"cette molécule" }}</strong>. Sélectionnez une voie pour en détailler les étapes et les précurseurs.</p>
+  {% else %}
+  <div class="alert" style="background:var(--warn-bg);border-color:#D49A2A;color:#5E3D07">Aucune voie complète n'a pu être représentée pour cette molécule.</div>
+  {% endif %}
+
+  <div class="route-chips" id="route-chips" role="group" aria-label="Choix de la voie">
+    <button type="button" class="chip on" data-route="all">Vue d'ensemble</button>
+    {% for r in routes %}<button type="button" class="chip" data-route="{{ r }}">Voie {{ r }}</button>{% endfor %}
   </div>
-  <div class="card"><div id="tree" style="width:100%;height:520px"></div></div>
-  <p class="note">Glisser pour déplacer, molette pour zoomer, survol pour voir le SMILES.</p>
+  <div id="route-info"></div>
+
+  <div class="card"><div id="tree"></div></div>
+  <p class="note">Glisser pour déplacer · molette pour zoomer · survol pour afficher le SMILES.</p>
+
+  <div class="glossary">
+    <div><b>Cible</b>La molécule à synthétiser, au sommet de l'arbre.</div>
+    <div><b>Réaction</b>Une transformation chimique : une étape de synthèse.</div>
+    <div><b>Intermédiaire</b>Un composé produit puis consommé au fil de la voie.</div>
+    <div><b>Précurseur</b>Une molécule de départ, à l'extrémité d'une branche.</div>
+  </div>
 </section>
 
-<section class="panel" id="tab-eval">
-  <div class="grid g4">
-    {% for m in eval_metrics %}
-    <div class="card metric"><div class="m-label">{{ m.label }}</div><div class="m-value">{{ m.value }}</div><div class="m-hint">{{ m.hint }}</div></div>
-    {% endfor %}
+<!-- ===== Analyse commentée ===== -->
+{% if agents.1.text or agents.2.text %}
+<section class="panel" id="tab-agents">
+  <div class="narr">
+    {% if agents.1.text %}
+    <div class="card">
+      <h3><svg class="icon" style="color:var(--c6)"><use href="#i-hex"/></svg>Portrait de la molécule
+        {% if agents.1.source == "gemini" %}<span class="badge b-teal">Rédigé avec l'aide de l'IA</span>{% else %}<span class="badge b-gray">Texte factuel</span>{% endif %}</h3>
+      <p>{{ agents.1.text }}</p>
+    </div>
+    {% endif %}
+    {% if agents.2.text %}
+    <div class="card">
+      <h3><svg class="icon" style="color:var(--c6)"><use href="#i-route"/></svg>Stratégie rétrosynthétique
+        {% if agents.2.source == "gemini" %}<span class="badge b-teal">Rédigé avec l'aide de l'IA</span>{% else %}<span class="badge b-gray">Texte factuel</span>{% endif %}</h3>
+      <p>{{ agents.2.text }}</p>
+      {% if agents.2.note %}<p class="note" style="margin:0">{{ agents.2.note }}</p>{% endif %}
+    </div>
+    {% endif %}
   </div>
-  <div class="card"><strong>Disponibilité des précurseurs terminaux</strong>
-    {% for lbl, val, pct, col in avail_bars %}
-    <div class="bar-row"><span class="lbl">{{ lbl }}</span>
-      <div class="bar"><i style="width:{{ pct }}%;background:{{ col }}"></i></div><span>{{ val }}</span></div>
-    {% endfor %}
-    <p>{{ avail_text }}</p>
-  </div>
-  {% for w in warnings %}<div class="alert">{{ w }}</div>{% endfor %}
-  <div class="disclaimer">⚠️ {{ disclaimer }}</div>
 </section>
+{% endif %}
 
+<!-- ===== Rapport ===== -->
 <section class="panel" id="tab-report">
   <div class="card report">{{ report_html|safe }}</div>
-  <div style="display:flex;gap:.6rem;flex-wrap:wrap">
-    <button class="btn ghost" id="copy-btn">Copier le rapport</button>
-    <a class="btn ghost" href="{% url 'report_md' entry.id %}">⬇️ Rapport (.md)</a>
-    {% if state.visualization_path %}<a class="btn ghost" href="{% url 'tree_png' entry.id %}">⬇️ Arbre (.png)</a>{% endif %}
-    <a class="btn" href="{% url 'analyze' %}">Nouvelle analyse</a>
+  <div class="actions">
+    <button class="btn ghost" id="copy-btn" type="button"><svg class="icon"><use href="#i-copy"/></svg><span>Copier le rapport</span></button>
+    <a class="btn ghost" href="{% url 'report_md' entry.id %}"><svg class="icon"><use href="#i-download"/></svg>Rapport (.md)</a>
+    {% if state.visualization_path %}<a class="btn ghost" href="{% url 'tree_png' entry.id %}"><svg class="icon"><use href="#i-download"/></svg>Arbre (.png)</a>{% endif %}
+    <a class="btn" href="{% url 'analyze' %}"><svg class="icon"><use href="#i-flask"/></svg>Nouvelle analyse</a>
   </div>
 </section>
+
+<div class="disclaimer"><svg class="icon"><use href="#i-warn"/></svg><div>{{ disclaimer }}</div></div>
 
 {{ figs|json_script:"figs-data" }}
 {{ state.final_report|json_script:"report-raw" }}
 {% endif %}
+
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -107,20 +145,93 @@
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script>
   const figs = JSON.parse(document.getElementById('figs-data').textContent);
+  const treeEl = document.getElementById('tree');
+  const infoEl = document.getElementById('route-info');
+  let current = 'all';
+
+  /* Couleurs de l'arbre harmonisées avec la charte (les données ne sont pas modifiées). */
+  const COLORS = {'Cible': '#0A2744', 'Réaction': '#0F7C8A', 'Précurseur disponible': '#1F7A5A',
+                  'Précurseur indisponible': '#B03A2E', 'Autre / non classé': '#9AA9B6'};
+  const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+  const plural = (n, a, b) => n > 1 ? b : a;
+
+  function styled(f) {
+    const data = JSON.parse(JSON.stringify(f.data)), layout = JSON.parse(JSON.stringify(f.layout));
+    data.forEach(tr => { if (COLORS[tr.name] && tr.marker) tr.marker.color = COLORS[tr.name]; if (tr.name === 'Autre / non classé') tr.name = 'Intermédiaire'; });
+    (layout.annotations || []).forEach(a => { a.arrowcolor = '#A9B6C2'; });
+    layout.paper_bgcolor = 'rgba(0,0,0,0)'; layout.plot_bgcolor = 'rgba(0,0,0,0)';
+    layout.font = Object.assign({}, layout.font, {family: 'Inter, system-ui, sans-serif', color: '#0C1B2A'});
+    return {data, layout};
+  }
+
+  /* Synthèse d'une voie, calculée à partir des nœuds réellement présents dans l'arbre. */
+  function summarize(f) {
+    const s = {steps: 0, precursors: [], intermediates: 0};
+    (f.data || []).forEach(tr => {
+      const n = (tr.x || []).length;
+      const smi = (tr.hovertext || []).map(h => String(h).split('<br>')[0]);
+      if (tr.name === 'Réaction') s.steps += n;
+      else if (tr.name === 'Précurseur disponible' || tr.name === 'Précurseur indisponible') s.precursors.push(...smi);
+      else if (tr.name !== 'Cible') s.intermediates += n;
+    });
+    return s;
+  }
+
+  function showInfo() {
+    if (current === 'all') {
+      const keys = Object.keys(figs).filter(k => k !== 'all');
+      infoEl.innerHTML = keys.length ? '<div class="route-sum">' + keys.map(k => {
+        const s = summarize(figs[k]);
+        return `<button type="button" class="route-tile" data-route="${esc(k)}"><b>Voie ${esc(k)}</b>
+          <span>${s.steps} étape${plural(s.steps, '', 's')} de synthèse · ${s.precursors.length} précurseur${plural(s.precursors.length, '', 's')}</span></button>`;
+      }).join('') + '</div>' : '';
+    } else {
+      const s = summarize(figs[current]);
+      infoEl.innerHTML = `<div class="route-detail">
+        <div class="prop"><div class="m-label">Étapes de synthèse</div><div class="m-value">${s.steps}</div><div class="m-hint">Transformations successives</div></div>
+        <div class="prop"><div class="m-label">Précurseurs</div><div class="m-value">${s.precursors.length}</div><div class="m-hint">Molécules de départ</div></div>
+        <div class="prop"><div class="m-label">Intermédiaires</div><div class="m-value">${s.intermediates}</div><div class="m-hint">Composés formés en cours de route</div></div>
+      </div>` + (s.precursors.length ? `<div class="card"><div class="cap">Précurseurs de la voie ${esc(current)}</div>
+        <div class="precursors">${[...new Set(s.precursors)].map(p => `<code>${esc(p)}</code>`).join('')}</div></div>` : '');
+    }
+  }
+
   const draw = () => {
-    const f = figs[document.getElementById('route-select').value];
+    showInfo();
+    if (typeof Plotly === 'undefined') {
+      treeEl.innerHTML = '<p class="note" style="padding:2rem;text-align:center">Le schéma interactif n\'a pas pu être chargé (connexion internet requise).</p>';
+      return;
+    }
+    const f = styled(figs[current]);
     Plotly.react('tree', f.data, f.layout, {scrollZoom: true, displaylogo: false, responsive: true});
   };
+  function selectRoute(r) {
+    current = figs[r] ? r : 'all';
+    document.querySelectorAll('#route-chips .chip').forEach(c => c.classList.toggle('on', c.dataset.route === current));
+    draw();
+  }
+  document.getElementById('route-chips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) selectRoute(c.dataset.route); });
+  infoEl.addEventListener('click', e => { const t = e.target.closest('.route-tile'); if (t) selectRoute(t.dataset.route); });
+
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'tab-' + t.dataset.tab));
     if (t.dataset.tab === 'paths') draw();     // dessiné quand l'onglet est visible (largeur correcte)
   }));
-  document.getElementById('route-select').addEventListener('change', draw);
-  document.getElementById('copy-btn').addEventListener('click', async (e) => {
-    await navigator.clipboard.writeText(JSON.parse(document.getElementById('report-raw').textContent));
-    e.target.textContent = 'Copié ✓';
-    setTimeout(() => e.target.textContent = 'Copier le rapport', 2000);
+
+  async function copy(text, el, label, done) {
+    try { await navigator.clipboard.writeText(text); el.textContent = done; }
+    catch (e) { el.textContent = 'Copie impossible'; }
+    setTimeout(() => el.textContent = label, 2000);
+  }
+  document.getElementById('copy-btn').addEventListener('click', e => {
+    const span = e.currentTarget.querySelector('span');
+    copy(JSON.parse(document.getElementById('report-raw').textContent), span, 'Copier le rapport', 'Copié ✓');
+  });
+  document.getElementById('copy-smi').addEventListener('click', e => {
+    const b = e.currentTarget, html = b.innerHTML;
+    navigator.clipboard.writeText(document.getElementById('canon-smi').textContent.trim())
+      .then(() => { b.textContent = '✓'; setTimeout(() => b.innerHTML = html, 1500); }).catch(() => {});
   });
 </script>
 {% endif %}

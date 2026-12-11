@@ -24,10 +24,6 @@ TIPS = {"Formule": "Composition atomique de la molécule.",
         "TPSA": "Surface polaire topologique (Å²) : liée à la perméabilité membranaire."}
 
 
-def dashboard(request):
-    return render(request, "web/dashboard.html", {"active": "dashboard", "recent": history.list_entries()[:3]})
-
-
 def analyze(request):
     return render(request, "web/analyze.html", {
         "active": "analyze", "steps": [{"key": k, "name": n, "desc": d} for k, n, d in jobs.STEPS],

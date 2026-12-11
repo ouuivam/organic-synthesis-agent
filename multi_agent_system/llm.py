@@ -1,14 +1,21 @@
+
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-# Charger le fichier .env depuis la racine du projet
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# Charger le fichier .env situé à la racine du projet
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(PROJECT_ROOT / ".env")
 
 
 def ask_llm(system_prompt: str, facts: str):
+    """
+    Interroge Gemini pour enrichir les analyses des agents.
+    Retourne None si le LLM est indisponible.
+    """
+
     api_key = os.getenv("GOOGLE_API_KEY")
 
     if not api_key:
@@ -18,7 +25,8 @@ def ask_llm(system_prompt: str, facts: str):
     try:
         llm = ChatGoogleGenerativeAI(
             model="gemini-3.5-flash-lite",
-            google_api_key=api_key
+            google_api_key=api_key,
+            temperature=0
         )
 
         response = llm.invoke([
@@ -26,21 +34,8 @@ def ask_llm(system_prompt: str, facts: str):
             ("human", facts)
         ])
 
-        content = response.content
-
-        # Normaliser la réponse en texte
-        if isinstance(content, str):
-            return content
-
-        if isinstance(content, list):
-            return "\n".join(
-                block["text"]
-                for block in content
-                if isinstance(block, dict) and block.get("type") == "text"
-            )
-
-        return str(content)
+        return response.content
 
     except Exception as e:
-        print(f"LLM indisponible : {e}")
+        print(f"Erreur Gemini : {type(e).__name__}: {e}")
         return None

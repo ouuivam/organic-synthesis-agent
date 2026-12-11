@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg version='1.1' baseProfile='full'
+              xmlns='http://www.w3.org/2000/svg'
+                      xmlns:rdkit='http://www.rdkit.org/xml'
+                      xmlns:xlink='http://www.w3.org/1999/xlink'
+                  xml:space='preserve'
+viewBox='0 0 260 190'>
+<!-- END OF HEADER -->
+<path class='bond-0 atom-0 atom-1' d='M 31.2,111.1 L 111.4,64.8' style='fill:none;fill-rule:evenodd;stroke:#12324F;stroke-width:1.8px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path class='bond-1 atom-1 atom-2' d='M 111.4,64.8 L 176.5,102.4' style='fill:none;fill-rule:evenodd;stroke:#12324F;stroke-width:1.8px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1' />
+<path d='M 107.4,67.1 L 111.4,64.8 L 114.6,66.7' style='fill:none;stroke:#12324F;stroke-width:1.8px;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-opacity:1;' />
+<path class='atom-2' d='M 179.5 111.2
+Q 179.5 104.9, 182.6 101.4
+Q 185.8 97.9, 191.6 97.9
+Q 197.4 97.9, 200.5 101.4
+Q 203.6 104.9, 203.6 111.2
+Q 203.6 117.6, 200.5 121.2
+Q 197.3 124.8, 191.6 124.8
+Q 185.8 124.8, 182.6 121.2
+Q 179.5 117.6, 179.5 111.2
+M 191.6 121.8
+Q 195.6 121.8, 197.7 119.2
+Q 199.9 116.4, 199.9 111.2
+Q 199.9 106.0, 197.7 103.4
+Q 195.6 100.8, 191.6 100.8
+Q 187.6 100.8, 185.4 103.4
+Q 183.2 106.0, 183.2 111.2
+Q 183.2 116.5, 185.4 119.2
+Q 187.6 121.8, 191.6 121.8
+' fill='#12324F'/>
+<path class='atom-2' d='M 207.7 98.2
+L 211.2 98.2
+L 211.2 109.3
+L 224.6 109.3
+L 224.6 98.2
+L 228.2 98.2
+L 228.2 124.4
+L 224.6 124.4
+L 224.6 112.3
+L 211.2 112.3
+L 211.2 124.4
+L 207.7 124.4
+L 207.7 98.2
+' fill='#12324F'/>
+</svg>

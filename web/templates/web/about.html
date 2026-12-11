@@ -1,16 +1,191 @@
 {% extends "web/base.html" %}
-{% block crumbs %}Accueil › À propos{% endblock %}
-{% block heading %}À propos du projet{% endblock %}
+{% load static %}
+{% block title %}Retrosyn · Rétrosynthèse assistée par IA{% endblock %}
+{% block bodyclass %}has-hero{% endblock %}
+{% block bodyattrs %} data-page="home"{% endblock %}
 {% block content %}
-<div class="card">
-  <p>Plateforme d'analyse rétrosynthétique : <strong>RDKit</strong> (descripteurs), <strong>AiZynthFinder</strong>
-  (planification), <strong>LangGraph</strong> (orchestration), <strong>Gemini</strong> (explications, optionnel),
-  <strong>NetworkX / Plotly</strong> (arbre), <strong>Django</strong> (interface web).</p>
-  <h3>Agents</h3>
-  <ul>
-    {% for key, name, desc in steps %}<li><strong>{{ name }}</strong> : {{ desc }}</li>{% endfor %}
-    <li><strong>Agent d'erreur</strong> : rapport lisible si le SMILES est invalide ou si l'analyse échoue.</li>
-  </ul>
-  <div class="disclaimer">⚠️ {{ disclaimer }}</div>
-</div>
+{# Adresse de contact : à remplacer ici, une seule fois. #}
+{% with contact_email="contact@Retrosyn.com" %}
+
+<!-- ============ HOME ============ -->
+<section class="hero" id="home">
+  <div class="wrap">
+    <span class="eyebrow">Rétrosynthèse assistée par IA</span>
+    <h1>De la molécule cible aux voies de synthèse.</h1>
+    <p class="lead">Saisissez une structure. La plateforme explore les décompositions possibles, évalue les voies obtenues et rédige un rapport à relire.</p>
+    <div class="hero-actions">
+      <a class="btn light lg" href="{% url 'analyze' %}">Lancer une analyse <svg class="icon"><use href="#i-arrow"/></svg></a>
+      <a class="link-arrow" href="#methode">Découvrir la méthode <svg class="icon"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="hero-stats">
+      <div><b>6</b><span>étapes automatisées, de la validation au rapport</span></div>
+      <div><b>20</b><span>molécules d'exemple prêtes à analyser</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LA PLATEFORME ============ -->
+<section class="section">
+  <div class="wrap">
+    <div class="intro">
+      <div class="intro-visual reveal">
+        <span class="eyebrow">La plateforme</span>
+        <div class="intro-photo" role="img" aria-label="Chercheur en blouse blanche manipulant des échantillons dans un laboratoire"></div>
+      </div>
+      <div class="reveal">
+        <p class="statement">Raisonner à rebours, de la molécule vers ses précurseurs, est le geste de base du chimiste organicien. La plateforme l'automatise&nbsp;: elle explore les décompositions <em>plausibles</em>, compare les voies obtenues et les restitue dans un rapport lisible.</p>
+        <a class="link-arrow" href="#methode">Comprendre la rétrosynthèse <svg class="icon"><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+    <div class="triptych">
+      <figure class="tile reveal"><div class="tile-img" role="img" aria-label="Verrerie de laboratoire sur une paillasse"></div>
+        <figcaption><span class="eyebrow">01 · Molécule cible</span><h3>Une structure validée</h3><p>La notation SMILES est vérifiée, normalisée et complétée par ses propriétés : formule, masse, polarité, lipophilie.</p></figcaption></figure>
+      <figure class="tile reveal"><div class="tile-img" role="img" aria-label="Chimiste versant un liquide lors d'une expérience"></div>
+        <figcaption><span class="eyebrow">02 · Voies de synthèse</span><h3>Des décompositions explorées</h3><p>Un moteur guidé par apprentissage automatique propose des précurseurs, jusqu'à des molécules disponibles.</p></figcaption></figure>
+      <figure class="tile reveal"><div class="tile-img" role="img" aria-label="Technicienne de laboratoire rédigeant un compte rendu"></div>
+        <figcaption><span class="eyebrow">03 · Rapport</span><h3>Des résultats à relire</h3><p>Arbre de réactions interactif et synthèse rédigée, à examiner avec le regard du chimiste.</p></figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MÉTHODE ============ -->
+<section class="section alt" id="methode">
+  <div class="wrap split">
+    <div class="reveal">
+      <span class="eyebrow">Le concept</span>
+      <h2>La rétrosynthèse : raisonner à rebours</h2>
+      <p class="lead" style="margin-bottom:1.2rem">Plutôt que de chercher comment assembler des réactifs, le chimiste part de la molécule à obtenir et la déconstruit, étape après étape, jusqu'à des composés accessibles.</p>
+      <p>Formalisée par E. J. Corey, cette logique est au cœur de la synthèse organique. Mais le nombre de chemins possibles croît très vite avec la complexité de la cible : c'est là qu'un assistant informatique devient utile.</p>
+      <a class="link-arrow" href="{% url 'analyze' %}">Essayer avec une molécule <svg class="icon"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="scheme reveal" role="img" aria-label="Exemple pédagogique : le paracétamol se déconnecte en 4-aminophénol et anhydride acétique">
+      <div class="scheme-tag">Exemple pédagogique · le paracétamol</div>
+      <div class="scheme-row">
+        <div class="scheme-mol">
+          <img src="{% static 'web/img/ex-cible.svg' %}" alt="Structure du paracétamol">
+          <div class="lbl">Molécule cible</div><div class="sub">Paracétamol</div>
+        </div>
+        <div class="scheme-arrow"><small>Déconnexion de la<br>liaison amide</small></div>
+        <div class="scheme-pre">
+          <div class="scheme-mol"><img src="{% static 'web/img/ex-prec1.svg' %}" alt="Structure du 4-aminophénol"><div class="sub">4-aminophénol</div></div>
+          <div class="plus">+</div>
+          <div class="scheme-mol"><img src="{% static 'web/img/ex-prec2.svg' %}" alt="Structure de l'anhydride acétique"><div class="sub">Anhydride acétique</div></div>
+        </div>
+      </div>
+      <div class="scheme-cap"><strong>Précurseurs</strong> : deux composés simples et courants, dont l'association par acylation reforme la liaison amide du paracétamol.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ POURQUOI ============ -->
+<section class="section">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Pourquoi</span>
+      <h2>La voie choisie décide du coût, de la durée et de la faisabilité.</h2>
+    </div>
+    <div class="values">
+      <div class="value reveal"><span class="n">01</span><h3>Atteindre la cible</h3><p>Identifier un enchaînement de réactions réalistes qui conduit à la molécule voulue, avec une stratégie claire et justifiable.</p></div>
+      <div class="value reveal"><span class="n">02</span><h3>Maîtriser la complexité</h3><p>Les possibilités de déconnexion se multiplient à chaque étape : une exploration méthodique évite d'écarter de bonnes pistes.</p></div>
+      <div class="value reveal"><span class="n">03</span><h3>Comparer les voies</h3><p>Plusieurs routes permettent de confronter le nombre d'étapes, les précurseurs nécessaires et les transformations employées.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARCOURS ============ -->
+<section class="section dark" id="parcours">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Le parcours d'une analyse</span>
+      <h2>Six étapes, de la molécule au rapport.</h2>
+    </div>
+    <ol class="process reveal">
+      <li><div><h3>Validation de la molécule</h3><p>La structure saisie est vérifiée et normalisée avant toute analyse.</p></div></li>
+      <li><div><h3>Analyse de la structure</h3><p>Formule, masse, polarité et lipophilie : le portrait de la cible.</p></div></li>
+      <li><div><h3>Recherche des voies</h3><p>Un moteur de planification explore les déconnexions possibles.</p></div></li>
+      <li><div><h3>Examen des voies</h3><p>Cohérence des structures, complétude et disponibilité des précurseurs.</p></div></li>
+      <li><div><h3>Arbre de réactions</h3><p>Transformations et précurseurs organisés en un schéma interactif.</p></div></li>
+      <li><div><h3>Rapport</h3><p>Une synthèse rédigée rassemble l'ensemble des résultats.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ MOLÉCULES D'EXEMPLE ============ -->
+<section class="section">
+  <div class="wrap">
+    <div class="strip-head reveal">
+      <div>
+        <span class="eyebrow">Bibliothèque</span>
+        <h2>Commencer avec une molécule.</h2>
+      </div>
+      <div class="strip-ctrl" aria-label="Faire défiler les molécules">
+        <button type="button" class="prev" data-strip="prev" aria-label="Molécules précédentes"><svg class="icon"><use href="#i-arrow"/></svg></button>
+        <button type="button" class="next" data-strip="next" aria-label="Molécules suivantes"><svg class="icon"><use href="#i-arrow"/></svg></button>
+      </div>
+    </div>
+    <div class="mol-strip reveal" tabindex="0" role="region" aria-label="Molécules d'exemple">
+      {% include "web/_example_strip.html" %}
+    </div>
+    <p style="margin:28px 0 0"><a class="link-arrow" href="{% url 'analyze' %}#exemples">Voir toute la bibliothèque <svg class="icon"><use href="#i-arrow"/></svg></a></p>
+  </div>
+</section>
+
+<!-- ============ CONCEPTS ============ -->
+<section class="section alt" id="concepts">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Concepts clés</span>
+      <h2>Le vocabulaire de la synthèse organique.</h2>
+    </div>
+    <dl class="defs reveal">
+      <div><dt>Molécule cible</dt><dd>Le composé que l'on souhaite synthétiser ; point de départ de toute analyse rétrosynthétique.</dd></div>
+      <div><dt>Précurseurs</dt><dd>Les molécules plus simples dont la transformation conduit à la cible ; les plus accessibles marquent le début de la synthèse.</dd></div>
+      <div><dt>Transformation</dt><dd>Une réaction qui convertit un composé en un autre : condensation, acylation, couplage, réduction…</dd></div>
+      <div><dt>Voie de synthèse</dt><dd>Un enchaînement complet d'étapes, de précurseurs accessibles jusqu'à la molécule cible.</dd></div>
+      <div><dt>Groupe fonctionnel</dt><dd>Un motif (amide, ester, amine, alcool…) qui gouverne la réactivité et oriente le choix des déconnexions.</dd></div>
+      <div><dt>SMILES</dt><dd>Une notation textuelle qui décrit une structure moléculaire, atome par atome.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ============ À PROPOS ============ -->
+<section class="section" id="a-propos">
+  <div class="wrap split">
+    <div class="about-photo reveal" role="img" aria-label="Chercheuse manipulant des flacons de liquide bleu en laboratoire"></div>
+    <div class="reveal">
+      <span class="eyebrow">À propos</span>
+      <h2>Un projet à la croisée de la chimie organique et de l'IA.</h2>
+      <p class="lead">Retrosyn est un projet académique, construit sur des outils libres reconnus : RDKit, AiZynthFinder et LangGraph.</p>
+      <ul class="plain-list">
+        <li><b>Faciliter l'étude</b><span>Explorer des molécules et comprendre la logique de leur construction.</span></li>
+        <li><b>Assister le raisonnement</b><span>Des pistes de synthèse argumentées, sans remplacer le jugement du chimiste.</span></li>
+        <li><b>Rester rigoureux</b><span>Uniquement des résultats issus de l'analyse réelle, avec les réserves scientifiques qui s'imposent.</span></li>
+      </ul>
+      <div class="disclaimer"><svg class="icon"><use href="#i-warn"/></svg><div>{{ disclaimer }}</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACT ============ -->
+<section class="section alt" id="contact">
+  <div class="wrap contact-grid">
+    <div class="contact-info reveal">
+      <span class="eyebrow">Contact</span>
+      <h2>Contactez-nous.</h2>
+      <p>Une question sur la plateforme, une suggestion ou une demande de collaboration ? Écrivez-nous.</p>
+      <p><a class="mail" href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+    </div>
+    <form id="contact-form" class="reveal" data-mail="{{ contact_email }}" novalidate>
+      <div class="row2">
+        <div class="field"><label for="cname">Nom</label><input id="cname" name="cname" type="text" autocomplete="name"></div>
+        <div class="field"><label for="cmail">Adresse e-mail</label><input id="cmail" name="cmail" type="email" autocomplete="email"></div>
+      </div>
+      <div class="field"><label for="cmsg">Message</label><textarea id="cmsg" name="cmsg"></textarea></div>
+      <button class="btn lg" type="submit">Envoyer le message</button>
+      <p id="contact-status" class="note" role="status" aria-live="polite" style="margin:1rem 0 0"></p>
+    </form>
+  </div>
+</section>
+
+{% endwith %}
 {% endblock %}

@@ -1,43 +1,96 @@
 {% extends "web/base.html" %}
-{% block crumbs %}Accueil › Nouvelle analyse{% endblock %}
-{% block heading %}Nouvelle analyse moléculaire{% endblock %}
+{% load static %}
+{% block title %}Nouvelle analyse rétrosynthétique · Retrosyn{% endblock %}
+{% block cta %}{% endblock %}
 {% block content %}
-<form id="analysis-form" class="card" autocomplete="off">
-  {% csrf_token %}
-  <div class="grid g2">
-    <div>
-      <label for="smiles">SMILES de la molécule cible</label>
-      <input id="smiles" name="smiles" type="text" placeholder="CCO" value="{{ prefill }}"
-             title="SMILES : notation textuelle d'une structure moléculaire. Ex. CCO = éthanol.">
-      <div class="note">SMILES : notation textuelle d'une structure moléculaire (ex. <code>CCO</code> = éthanol).</div>
-    </div>
-    <div>
-      <label for="name">Nom (optionnel)</label>
-      <input id="name" name="name" type="text" placeholder="Éthanol" maxlength="100">
-    </div>
+<div class="page-head photo">
+  <div class="wrap">
+    <span class="eyebrow">Nouvelle analyse</span>
+    <h1>Quelle molécule voulez&#8209;vous analyser&nbsp;?</h1>
+    <p>Indiquez la structure cible : la plateforme la valide, explore les transformations possibles et propose des voies de synthèse jusqu'à des précurseurs plus simples.</p>
   </div>
-  <div class="grid g2" style="margin-top:.8rem">
-    <div>
-      <label for="example">Molécule d'exemple</label>
-      <select id="example">
-        <option value="">(saisie libre)</option>
-        {% for label, smi in examples %}<option value="{{ smi }}" data-name="{{ label }}">{{ label }}</option>{% endfor %}
-      </select>
-    </div>
-    <div style="display:flex;gap:.6rem;align-items:end">
-      <button class="btn" id="go" type="submit">Lancer l'analyse</button>
-      <button class="btn ghost" id="clear" type="button">Effacer</button>
-    </div>
-  </div>
-  <div id="form-error" class="alert" role="alert" style="display:none;margin:1rem 0 0"></div>
-</form>
-
-<div id="progress" class="card" style="display:none" aria-live="polite">
-  <strong id="progress-title">Workflow des agents</strong>
-  <div id="steps"></div>
-  <p class="note">L'attente se situe surtout dans le Coordinateur, qui exécute RDKit et AiZynthFinder.</p>
 </div>
-<div id="empty" class="card empty">Lancez une analyse : vous serez redirigé vers les résultats à la fin du workflow.</div>
+
+<div class="page-body">
+  <div class="wrap">
+    <div class="analyze-grid">
+
+      <div>
+        <form id="analysis-form" class="card launch" autocomplete="off" novalidate>
+          {% csrf_token %}
+          <h2>Molécule cible</h2>
+          <p class="note" style="margin-bottom:1.2rem">Saisissez la structure en notation SMILES, ou choisissez une molécule d'exemple.</p>
+
+          <label for="smiles">Structure de la molécule (SMILES)</label>
+          <input id="smiles" name="smiles" class="input-smiles" type="text" placeholder="CC(=O)OC1=CC=CC=C1C(=O)O" value="{{ prefill }}" spellcheck="false" autocapitalize="off" autocorrect="off"
+                 title="SMILES : notation textuelle d'une structure moléculaire. Ex. CCO = éthanol.">
+          <div class="field-hint"><span>Ex. <code>CCO</code> = éthanol</span><span id="smi-count" aria-live="off">0 / 500</span></div>
+
+          <div class="row2">
+            <div>
+              <label for="name">Nom de la molécule <span style="font-weight:400;color:var(--muted)">(optionnel)</span></label>
+              <input id="name" name="name" type="text" placeholder="Aspirine" maxlength="100">
+            </div>
+            <div>
+              <label for="example">Molécule d'exemple</label>
+              <select id="example">
+                <option value="">(saisie libre)</option>
+                {% include "web/_example_options.html" %}
+                <optgroup label="Autres exemples" id="ex-backend">
+                  {% for label, smi in examples %}<option value="{{ smi }}" data-name="{{ label }}">{{ label }}</option>{% endfor %}
+                </optgroup>
+              </select>
+            </div>
+          </div>
+
+          <div id="form-error" class="alert" role="alert" style="display:none;margin:1.2rem 0 0"></div>
+
+          <div class="launch-actions">
+            <button class="btn accent lg" id="go" type="submit">
+              <svg class="icon"><use href="#i-play"/></svg><span class="spin" aria-hidden="true"></span><span id="go-label">Lancer l'analyse rétrosynthétique</span>
+            </button>
+            <button class="btn ghost" id="clear" type="button">Effacer</button>
+          </div>
+        </form>
+
+        <div id="empty" class="note" style="padding:.2rem .4rem">À la fin de l'analyse, vous serez automatiquement redirigé vers les résultats.</div>
+      </div>
+
+      <aside class="guide" aria-label="Aide à la saisie">
+        <h3>Comment saisir une molécule&nbsp;?</h3>
+        <p>Le format <strong>SMILES</strong> décrit une structure sous forme de texte, atome par atome.</p>
+        <ul>
+          <li><code>C N O</code><span>Les atomes s'écrivent avec leur symbole ; l'hydrogène est implicite.</span></li>
+          <li><code>=&nbsp;&nbsp;#</code><span>Liaison double (<code style="padding:0 .3em">=</code>) ou triple (<code style="padding:0 .3em">#</code>) ; la liaison simple est sous-entendue.</span></li>
+          <li><code>( )</code><span>Les parenthèses indiquent une ramification.</span></li>
+          <li><code>c1ccccc1</code><span>Les chiffres ferment un cycle ; les minuscules désignent des atomes aromatiques.</span></li>
+        </ul>
+        <div class="tryit">Exemples simples :<br>
+          <code>CCO</code> éthanol · <code>CC(=O)O</code> acide acétique · <code>c1ccccc1</code> benzène
+        </div>
+      </aside>
+    </div>
+
+    <div id="progress" class="card progress-card" style="display:none;margin-top:28px" aria-live="polite">
+      <div class="progress-head">
+        <h2 id="progress-title">Analyse en cours</h2>
+        <span class="badge b-teal" id="progress-count">0 / 0</span>
+      </div>
+      <div class="pbar" aria-hidden="true"><i id="pbar-fill"></i></div>
+      <ol class="tl" id="steps"></ol>
+      <p class="note" style="margin:.6rem 0 0">La recherche des voies de synthèse est l'étape la plus longue : quelques instants à quelques minutes selon la complexité de la molécule.</p>
+    </div>
+
+    <section id="exemples" style="margin-top:clamp(56px,8vw,96px)">
+      <div class="section-head" style="margin-bottom:30px">
+        <span class="eyebrow">Bibliothèque</span>
+        <h2>Molécules d'exemple</h2>
+        <p>Cliquez sur une structure pour préremplir le formulaire.</p>
+      </div>
+      {% include "web/_example_gallery.html" %}
+    </section>
+  </div>
+</div>
 
 {{ steps|json_script:"steps-data" }}
 <div id="cfg" data-start="{% url 'api_start' %}" data-status="{% url 'api_status' 'JOBID' %}"
@@ -45,6 +98,5 @@
 {% endblock %}
 
 {% block scripts %}
-{% load static %}
 <script src="{% static 'web/analyze.js' %}"></script>
 {% endblock %}
