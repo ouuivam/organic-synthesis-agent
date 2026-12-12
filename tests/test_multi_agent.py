@@ -10,3 +10,4 @@ def test_invalid_molecule():
     out = run("XYZ123")
     assert out["error"]
     assert "Analyse impossible" in out["final_report"]
+
